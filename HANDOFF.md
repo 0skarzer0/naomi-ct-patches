@@ -201,7 +201,9 @@ un `*_noprotect.binpatch`, «disable header modification protection»). **No pas
 attract mudo se usan los parches de código del propio netboot (`/sbin/piforce/dm_netboot/patches/`) con
 `tools/binpatch_gz.py`: `n1-crazy_taxi_test_dm` (original + `CrazyTaxi_freeplay` + `CrazyTaxi_no_attract`, cabecera
 intacta) y `n1-jambo_safari_ct_test_dm` (la imagen CT, con la cabecera ya cambiada, + `Jambo_Safari_noprotect`,
-`_freeplay` y `_no_attract`). Pendiente de probar en placa.
+`_freeplay` y `_no_attract`). Sin llegar a probar en placa: **borradas de la .251 (2026-12-02, a petición del
+usuario)**, imágenes y filas del menú (copia `/boot/config/romsinfo.csv.bak_sin_test_dm`). Para probarlas, rehacerlas
+con `tools/binpatch_gz.py`.
 
 ## Siguientes juegos candidatos
 
