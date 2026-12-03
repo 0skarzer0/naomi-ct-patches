@@ -19,9 +19,15 @@ Crazy Taxi. Basta con llevarla al J2 sin cruzar, como hace el arnés 2 de la
 |---|---|
 | Palanca **adelante** | **Subir marcha** (una por toque) |
 | Palanca **atrás** | **Bajar marcha** (una por toque) |
-| **START** corto (soltado antes de medio segundo) | **Cambio de vista** al soltar |
-| START mantenido | Solo START, sin cambio de vista |
+| **START** solo | **START** |
+| **Acelerador + START** | **Cambio de vista** (sin START) |
+| **Freno + START** | **Una moneda** (sin START) |
 | Volante, acelerador, freno | Igual que siempre |
+
+Lo que hace START se decide al pulsarlo, mirando los pedales (pisado = más de la mitad del recorrido), y se
+mantiene hasta soltarlo: soltar el pedal antes que START no cambia nada. Si van los dos pedales, gana el
+acelerador. Cada pulsación de freno + START es una moneda en la ranura 1, que la BIOS convierte en créditos con
+sus ajustes de monedas; así se juega sin free play.
 
 Para usar la palanca, elige **MT** (cambio manual) al empezar. Con **AT** no hace falta.
 
@@ -42,10 +48,18 @@ En este juego el programa se carga desde el offset `0x500` de la ROM en `0x0C020
 Los dos bucles de `0x0C1579C0`, el del byte de sistema y el de jugadores (`0x0C1579D6`–`0x0C157A7B`),
 se reescriben con una subrutina común. En el espacio ganado va la lógica:
 
-- El byte 0 del J1 pierde ARRIBA/ABAJO (la palanca) y gana ABAJO (vista) un frame al soltar un START corto.
+- El byte 0 del J1 pierde ARRIBA/ABAJO (la palanca) y START, y gana lo decidido al pulsar START: START,
+  ABAJO (vista) o nada (moneda).
 - El byte 0 del J2 recibe ARRIBA/ABAJO de la palanca.
-- Estado: 1 byte libre del hueco JVS del J1 (`0x0C8D8615`), con los frames que lleva START pulsado.
+- Pedales: analógicos 1 (acelerador, `0x0C8D8730`) y 2 (freno, `0x0C8D8732`) del búfer crudo; pisado = valor
+  `>= PEDAL << 8` (`PEDAL = 0x80`).
+- Moneda: la librería JVS del juego calcula las monedas nuevas de cada ranura (diferencia con la lectura
+  anterior, `0x0C18C440`) y las acumula en `0x0C9022F0 + 4·ranura`; en cada vuelta convierte una en crédito
+  según los ajustes de la BIOS (`0x0C18DAC0`). El parche suma 1 a la ranura 1. El literal va en el relleno de
+  `0x0C157AFC`.
+- Estado: 1 byte libre del hueco JVS del J1 (`0x0C8D8615`): 0 suelto, `0x80` START, `0x10` vista, 1 moneda.
   Válido mientras la I/O mande menos de 9 bytes por jugador (la de Sega manda 2).
+- La subrutina común va al relleno libre de `0x0C157744` (28 bytes de `nop` entre dos funciones).
 - El prólogo, el epílogo y el resto de la función no cambian. El búfer crudo no se modifica.
 
 ### Lector de tarjetas apagado por defecto
@@ -65,14 +79,20 @@ iguales al original salvo CARD R/W = OFF.
 python3 ../apply_patch.py TU_initial_d_export_rev.a.bin.gz initiald_ct.ips initiald_exp_reva_ct.bin.gz
 ```
 
+Con este parche las monedas se meten con freno + START, así que la imagen **no** debe llevar free play. Si se
+quiere el attract mudo, usar `tools/system_defaults.py --sound` (no el modo por defecto, que pone free play). La
+BIOS solo aplica los ajustes de la cabecera al cargar el juego después de otro distinto.
+
 Volcado probado: `n2-initial_d_export_rev.a-[GDS-0025A].bin`, 201 129 984 bytes, MD5 `eb7d81c2a0792267d0733beea5956066`.
 
 ## Verificación
 
 - `test_patch.py`: 8000 frames aleatorios (0–3 jugadores, 0–8 bytes por jugador). Los bucles parcheados
   dan **byte a byte** las mismas estructuras que los originales alimentados con un "arnés lógico".
-  Además prueba los escenarios: palanca adelante y atrás, START corto y largo.
-- Cambian 163 bytes en la función de entradas y 6 en los ajustes por defecto. Nadie salta al interior de la zona reescrita.
+  Además comprueba que las monedas sumadas coinciden con el modelo, y los escenarios: palanca adelante y atrás,
+  START solo, con acelerador, con freno, con los dos pedales y con los pedales por debajo del umbral.
+- Cambian 166 bytes en la función de entradas, 26 + 4 en dos rellenos de `nop` y 6 en los ajustes por defecto.
+  Nadie salta al interior de la zona reescrita.
 
 ## Estado
 

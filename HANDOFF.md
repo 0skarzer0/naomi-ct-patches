@@ -1,6 +1,6 @@
 # HANDOFF — estado y cómo retomar (personas o IAs)
 
-Última actualización: 2026-11-05
+Última actualización: 2026-12-03
 
 ## Contexto
 
@@ -38,9 +38,15 @@
 
 - Volcado de referencia: `n2-initial_d_export_rev.a-[GDS-0025A].bin`, MD5 `eb7d81c2a0792267d0733beea5956066`.
   El programa se carga desde el offset 0x500 de la ROM (en `sh4dis.py` se pasa `500` como 4º argumento).
-- Lógica acordada: palanca adelante/atrás = subir/bajar (J2 directa, sin enclavar), START corto = vista.
-- Parche: reescribe los bucles de `0x0C1579C0` (ROM `0x137ED6`, 166 bytes). Detalles en
-  [initial-d/README.md](initial-d/README.md).
+- Lógica acordada: palanca adelante/atrás = subir/bajar (J2 directa, sin enclavar).
+- **2026-12-03, START nuevo (a petición del usuario, para jugar sin free play):** START solo = START,
+  acelerador + START = vista, freno + START = una moneda (ranura 1). Se decide al pulsar START (pedal pisado =
+  más de la mitad) y dura hasta soltarlo. La moneda se suma al contador de monedas pendientes de la librería JVS
+  del juego (`0x0C9022F0`), que la BIOS convierte en créditos. Sustituye al "START corto = vista".
+- Parche: reescribe los bucles de `0x0C1579C0` (ROM `0x137ED6`, 166 bytes) y usa dos rellenos de `nop`
+  (`0x0C157744`, subrutina común; `0x0C157AFC`, literal). Detalles en [initial-d/README.md](initial-d/README.md).
+  Probado en el intérprete contra los bytes originales (sacados del volcado de la Pi: el `idv.bin` del PC ya
+  lleva el parche viejo en esa zona).
 - CARD R/W apagado por defecto (6 bytes en las rutinas de ajustes de fábrica, main y test), a petición del
   usuario: al cambiar de juego por netboot los ajustes se reinician.
 - **Siguiente paso:** probarlo en placa (MT). Comprobar si en algún menú el pulso de vista molesta.
@@ -106,7 +112,19 @@
   una partida; una BIOS multirregión más nueva (rev C/H, v2.01) lo arregla, según arcade-projects. Mismo
   problema de fondo que 18 Wheeler. Opciones: actualizar la BIOS, o (por estudiar) un parche que
   quite el replay del attract.
-- **Pendiente ahora:** el usuario juega comprando tarjeta nueva; después, `vcard_pi.py debug` y comprobar
+- **2026-12-03, imagen nueva en la Pi .251** (`/boot/roms/initiald_exp_reva_vcard.bin.gz`; la anterior, con free
+  play, en `/boot/roms_backup/initiald_exp_reva_vcard_freeplay.bin.gz`): controles nuevos
+  (`initiald_ct_controles.ips`) + lector virtual + cabecera con attract mudo y **1 moneda = 1 crédito** (sin free
+  play, por si el free play impedía comprar la tarjeta). Ojo: el `n2-initial_d_export_rev.a` de `/boot/roms` de
+  la Pi ya tenía la cabecera del lote de free play (`01 02 00 1b`); se puso el byte +3 a `01`. Se cargó antes
+  Jambo para que la BIOS aplique los ajustes y se envió con `vcard_pi.py send` (vigilante en marcha, sin tarjeta).
+- **Emulador de tarjetas del WiPi:** `/sbin/piforce/card_emulator/` trae `idcardemu.py` e `idas_card_data.py`,
+  `id2_card_data.py`, `id3_card_data.py` (el de chunksin, hilo "NAOMI 2/Chihiro/Triforce Card Reader Emulator" de
+  arcade-projects). Necesita un cable serie físico; el nuestro va sin cable, pero sirve de referencia para las
+  respuestas a B0 (dispensar) y 53 (escribir). Protocolo del hilo: comando → 06; el juego sondea con 05 y el lector
+  responde `02 len cmd R1 R2 R3 … 03 crc` (R2 = 30 si no hay error, R3 = 30 al terminar); 9600 8E1; la tarjeta son
+  3 pistas de 69 bytes (207). La recomp de ID3 y "ID3 Reimagined" de GitHub no tienen el lector.
+- **Pendiente ahora:** el usuario juega comprando tarjeta nueva (freno + START para meter monedas); después, `vcard_pi.py debug` y comprobar
   `/boot/roms/initiald_exp_reva_vcard.card`; luego recargar el juego y ver que la lee. Después: integrar
   `vcard_pi.py send` en `wipiloader.py` (como dc2naomi) para que funcione cargando desde la web/menú.
 

@@ -38,7 +38,7 @@ parche) y no modifica el original. El `.bin.gz` resultante se carga por netboot 
 |---|---|---|---|---|
 | [Jambo! Safari](jambo-safari/) (840-0013 Rev A) | NAOMI | Palanca en J2 ARRIBA/ABAJO | Palanca D/R (J1) → J2, en cruz: adelante = lazo | ✅ Probado en placa (variante cruzada, 2026-11-05) |
 | [18 Wheeler Standard](18-wheeler/) (840-0036) | NAOMI | Palanca de 3 posiciones fija en J2, vista en J1 ABAJO, bocina en J1 B1 | Toques adelante/atrás = larga/corta (se quedan), atrás mantenido = marcha atrás, START corto = vista, START largo = bocina | 🧪 Probado en intérprete; falta placa (la BIOS multirregión cuelga este juego: hace falta la Export) |
-| [Initial D Export Rev A](initial-d/) (GDS-0025A) | NAOMI 2 | Cambio secuencial en J2 ARRIBA/ABAJO, vista en J1 ABAJO | Palanca adelante/atrás = subir/bajar (directa), START corto = vista | 🧪 Probado en intérprete; falta placa |
+| [Initial D Export Rev A](initial-d/) (GDS-0025A) | NAOMI 2 | Cambio secuencial en J2 ARRIBA/ABAJO, vista en J1 ABAJO | Palanca adelante/atrás = subir/bajar (directa); START solo = START, acelerador + START = vista, freno + START = moneda | 🧪 Probado en intérprete; falta placa |
 
 Leyenda: ✅ probado en placa · 🧪 verificado en intérprete/emulador · 🔍 en análisis · ⏳ pendiente
 
