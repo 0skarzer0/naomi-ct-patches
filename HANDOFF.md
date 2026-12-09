@@ -52,7 +52,7 @@
 - **Siguiente paso:** probarlo en placa (MT). Comprobar si en algún menú el pulso de vista molesta.
 - Entrada en `romsinfo.csv`: `initiald_exp_reva_ct.bin.gz`, `openjvs` = `crazy-taxi`, `game_id` = `BFFA`.
 
-### Lector de tarjetas virtual — Initial D Export Rev A — 🧪 falta probar en placa
+### Lector de tarjetas virtual — Initial D Export Rev A — ✅ funciona en placa
 
 - Petición del usuario: que Initial D use una tarjeta guardada como archivo en la Pi, sin cable, igual
   que la `.vmu` de dc2naomi. Se parte del volcado **original** (CARD R/W en ON), no del de lector apagado.
@@ -139,11 +139,20 @@
 - **2026-12-09, ✅ tarjeta leída y actualizada en placa:** recargado con `vcard_pi.py send` (tarjeta metida en la
   imagen; copia de la primera en `/boot/roms_backup/initiald_exp_reva_vcard_1.card`). El juego la leyó (33 ×3, metida
   1 vez, sin B0), la reescribió (53) y la expulsó (80), 0 NAK; el vigilante guardó la nueva (195 de 207 bytes
-  distintos). Falta que el usuario confirme que en pantalla salieron los datos de la partida anterior.
-- **Pendiente ahora:** integrar `vcard_pi.py send` en `wipiloader.py` (cargar desde la web o el menú del WiPi con la
-  tarjeta); después, Initial D Ver. 2 y Ver. 3 (entrada en `GAMES` de `card-reader/make_image.py`). Lo de antes, por si hace falta: después, `vcard_pi.py debug` y comprobar
-  `/boot/roms/initiald_exp_reva_vcard.card`; luego recargar el juego y ver que la lee. Después: integrar
-  `vcard_pi.py send` en `wipiloader.py` (como dc2naomi) para que funcione cargando desde la web/menú.
+  distintos). El usuario confirmó que en pantalla salieron los datos de la partida anterior.
+- **2026-12-09, carga desde la web del WiPi (sin probar en la Pi):** `wipi-extras/initiald-cards/` trae una copia de
+  `vcard_pi.py` y `patch_wipiloader.py` (`sudo ./install.sh vcard`): las imágenes `*_vcard*` se envían con
+  `vcard_pi.py send` y antes de cualquier juego se para el vigilante anterior. Probado solo en el PC con un
+  `wipiloader.py` simulado (las dos Pi estaban apagadas). **Falta:** instalarlo en la .251 y cargar Initial D desde la
+  web. El menú en pantalla (`netdimm_menu`) envía el juego él mismo sin pasar por `wipiloader.py`: hay que leer su
+  código en la Pi (el de WiPi no es igual al de DragonMinded) y engancharlo aparte.
+- **Initial D Ver. 2 y Ver. 3:** sus volcados solo están en las Pi (`n2-initial_d_2_export-[GDS-0027].bin.gz`,
+  `n2-initial_d_3_export-[GDS-0033].bin.gz`), no en el PC. `initial-d/find_sigs.py ID1_ORIGINAL OTRO` busca en otra
+  ROM los sitios que tocan `build_patch.py` y `make_image.py`, ignorando los desplazamientos relativos al PC, y
+  traduce las direcciones de datos de su pool de literales (probado con ID1 contra sí mismo). ID1_ORIGINAL = el
+  volcado sin tocar de la Pi (en el PC, `id_orig.bin.gz` del scratchpad; `idorig.bin` ya lleva el gancho del lector).
+  Siguiente: bajar los dos volcados, pasar `find_sigs.py`, sacar las tablas de direcciones de cada juego para
+  `build_patch.py` y `GAMES` de `make_image.py`, y probar en el intérprete antes de la placa.
 
 ### Aviso: 18 Wheeler y la BIOS multirregión
 
