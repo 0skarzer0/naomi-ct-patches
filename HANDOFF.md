@@ -136,8 +136,12 @@
   la tarjeta: B0 (dispensar) ×1, 53 (escribir) ×1, 80 (expulsar) ×1, 69 paquetes, 0 NAK. El vigilante guardó
   `/boot/roms/initiald_exp_reva_vcard.card` (207 bytes, seq 2; datos cifrados con la marca `SEGABFF71` en 0x88). El
   free play no impedía comprarla: el problema era el "sí" (antes un pulso de vista de 1 frame).
-- **Pendiente ahora:** recargar el juego (`vcard_pi.py send` mete la tarjeta guardada) y comprobar que la lee y
-  continúa la partida; luego, integrar `vcard_pi.py send` en `wipiloader.py`. Lo de antes, por si hace falta: después, `vcard_pi.py debug` y comprobar
+- **2026-12-09, ✅ tarjeta leída y actualizada en placa:** recargado con `vcard_pi.py send` (tarjeta metida en la
+  imagen; copia de la primera en `/boot/roms_backup/initiald_exp_reva_vcard_1.card`). El juego la leyó (33 ×3, metida
+  1 vez, sin B0), la reescribió (53) y la expulsó (80), 0 NAK; el vigilante guardó la nueva (195 de 207 bytes
+  distintos). Falta que el usuario confirme que en pantalla salieron los datos de la partida anterior.
+- **Pendiente ahora:** integrar `vcard_pi.py send` en `wipiloader.py` (cargar desde la web o el menú del WiPi con la
+  tarjeta); después, Initial D Ver. 2 y Ver. 3 (entrada en `GAMES` de `card-reader/make_image.py`). Lo de antes, por si hace falta: después, `vcard_pi.py debug` y comprobar
   `/boot/roms/initiald_exp_reva_vcard.card`; luego recargar el juego y ver que la lee. Después: integrar
   `vcard_pi.py send` en `wipiloader.py` (como dc2naomi) para que funcione cargando desde la web/menú.
 
