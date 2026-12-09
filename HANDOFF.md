@@ -160,6 +160,9 @@
 - **2026-12-10, limpieza** (a petición del usuario: "estos son los definitivos"): borrados los temporales del PC
   (scratchpad) y de la .251 (`/boot/roms_backup/`, scripts y registros de `/root`, copias del CSV). Se conservan
   las copias `*.orig_vcard` que usa `install.sh undo-vcard`.
+- **2026-12-10, en la .251 solo quedan las versiones CT con tarjeta** (a petición del usuario): borrados los volcados
+  originales de Initial D 1, 2 y 3 y `n2-initiald_exp_reva_ct.bin.gz`, con sus filas del CSV (las dos copias). Para
+  rehacer un parche hace falta volver a conseguir el volcado original: ya no hay copia en la Pi ni en el PC.
 
 ### Aviso: 18 Wheeler y la BIOS multirregión
 
