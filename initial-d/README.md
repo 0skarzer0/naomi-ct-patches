@@ -21,13 +21,18 @@ Crazy Taxi. Basta con llevarla al J2 sin cruzar, como hace el arnés 2 de la
 | Palanca **atrás** | **Bajar marcha** (una por toque) |
 | **START** solo | **START** |
 | **Acelerador + START** | **Cambio de vista** (sin START) |
-| **Freno + START** | **Una moneda** (sin START) |
+| **Freno + START** | START (en la variante `_moneda`: **una moneda**, sin START) |
 | Volante, acelerador, freno | Igual que siempre |
 
 Lo que hace START se decide al pulsarlo, mirando los pedales (pisado = más de la mitad del recorrido), y se
 mantiene hasta soltarlo: soltar el pedal antes que START no cambia nada. Si van los dos pedales, gana el
-acelerador. Cada pulsación de freno + START es una moneda en la ranura 1, que la BIOS convierte en créditos con
-sus ajustes de monedas; así se juega sin free play.
+acelerador.
+
+**Monedas:** `initiald_ct_controles_moneda.ips` añade freno + START = una moneda en la ranura 1, para jugar sin
+free play. **Con la BIOS multirregión antigua del usuario, el juego se cuelga al meter la moneda** (probado en placa
+dos veces, con y sin el vigilante de la tarjeta): la librería del juego solo detecta la moneda y la conversión a
+créditos la hace la BIOS, así que lo más probable es que pase igual con una moneda real (sin confirmar). Por eso
+los parches por defecto no llevan moneda y la imagen va con free play.
 
 Para usar la palanca, elige **MT** (cambio manual) al empezar. Con **AT** no hace falta.
 
@@ -79,9 +84,9 @@ iguales al original salvo CARD R/W = OFF.
 python3 ../apply_patch.py TU_initial_d_export_rev.a.bin.gz initiald_ct.ips initiald_exp_reva_ct.bin.gz
 ```
 
-Con este parche las monedas se meten con freno + START, así que la imagen **no** debe llevar free play. Si se
-quiere el attract mudo, usar `tools/system_defaults.py --sound` (no el modo por defecto, que pone free play). La
-BIOS solo aplica los ajustes de la cabecera al cargar el juego después de otro distinto.
+La imagen debe ir con free play (`tools/system_defaults.py`). Con `initiald_ct_controles_moneda.ips` no: en ese caso
+`tools/system_defaults.py --sound` (solo attract mudo). La BIOS solo aplica los ajustes de la cabecera al cargar el
+juego después de otro distinto.
 
 Volcado probado: `n2-initial_d_export_rev.a-[GDS-0025A].bin`, 201 129 984 bytes, MD5 `eb7d81c2a0792267d0733beea5956066`.
 

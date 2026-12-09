@@ -1,5 +1,6 @@
 """Prueba del parche de Initial D en el intérprete SH-4.
-Uso: python3 test_patch.py ROM.bin[.gz] ../tools build_patch.py
+Uso: python3 test_patch.py ROM.bin[.gz] ../tools build_patch.py [moneda]
+(con 'moneda' prueba la variante freno + START = moneda; sin él, la de por defecto: freno + START = START)
 
 1) Equivalencia: los bucles originales alimentados con lo que mandaría un arnés con la lógica acordada
    (modelo en Python) dan las mismas estructuras que los bucles parcheados alimentados con lo que manda
@@ -9,6 +10,7 @@ Uso: python3 test_patch.py ROM.bin[.gz] ../tools build_patch.py
 import sys, random, importlib.util, gzip
 sys.path.insert(0, sys.argv[2]); from sh4mini import CPU
 spec=importlib.util.spec_from_file_location('bp', sys.argv[3]); bp=importlib.util.module_from_spec(spec); spec.loader.exec_module(bp)
+COINF=len(sys.argv)>4 and sys.argv[4]=='moneda'
 data=open(sys.argv[1],'rb').read()
 rom=gzip.decompress(data) if data[:2]==b'\x1f\x8b' else data
 B=bp.BASE; RO=bp.ROMOFF
@@ -16,7 +18,7 @@ ANA=0x0C8D872E; COIN=bp.COIN; CNT=0x0C8D85FC; SYSB=0x0C8D860C; RAW=0x0C8D860D; S
 def mem(patched):
     m={a:rom[a-B+RO] for a in range(0x0C157700,0x0C157C00)}
     if patched:
-        for addr,d in bp.build():
+        for addr,d in bp.build(COINF):
             for i,b in enumerate(d): m[addr+i]=b
     return m
 def put32(m,a,v):
@@ -41,7 +43,7 @@ class Model:
         if b1&0x80:
             if s.st==0:
                 if acc>=TH: s.st=0x10
-                elif brk>=TH: s.st=1; s.coins+=1
+                elif brk>=TH and COINF: s.st=1; s.coins+=1
                 else: s.st=0x80
         else: s.st=0
         return ((b1&0x4F)|(s.st&0x90))&0xFF, (b2|(b1&0x30))&0xFF
@@ -85,11 +87,16 @@ j1,_,_,_,_=fr(); assert not j1&0x90; log.append(('START solo (40 frames)','START
 j1,_,j1p,_,c=fr(start=0x80,acc=P); assert j1&0x10 and j1p&0x10 and not j1&0x80 and c==c0
 j1,_,_,_,c=fr(start=0x80); assert j1&0x10 and not j1&0x80        # soltar el acelerador no cambia lo decidido
 j1,_,_,_,_=fr(); assert not j1&0x90; log.append(('acelerador + START','VISTA (J1 ABAJO), sin START'))
-j1,_,_,_,c=fr(start=0x80,brk=P); assert not j1&0x90 and c==c0+1
-for _ in range(20): j1,_,_,_,c=fr(start=0x80,brk=P); assert not j1&0x90 and c==c0+1
-j1,_,_,_,c=fr(); assert c==c0+1; log.append(('freno + START (mantenido)','1 moneda, sin START'))
-j1,_,_,_,c=fr(start=0x80,brk=P); assert c==c0+2; fr(); log.append(('otra vez','otra moneda'))
-j1,_,_,_,c=fr(start=0x80,acc=P,brk=P); assert j1&0x10 and c==c0+2; fr(); log.append(('los dos pedales + START','VISTA (gana el acelerador)'))
-j1,_,_,_,c=fr(start=0x80,acc=0x7F00,brk=0x7F00); assert j1&0x80 and c==c0+2; fr(); log.append(('pedales por debajo del umbral','START'))
+if COINF:
+    j1,_,_,_,c=fr(start=0x80,brk=P); assert not j1&0x90 and c==c0+1
+    for _ in range(20): j1,_,_,_,c=fr(start=0x80,brk=P); assert not j1&0x90 and c==c0+1
+    j1,_,_,_,c=fr(); assert c==c0+1; log.append(('freno + START (mantenido)','1 moneda, sin START'))
+    j1,_,_,_,c=fr(start=0x80,brk=P); assert c==c0+2; fr(); log.append(('otra vez','otra moneda'))
+    c0+=2
+else:
+    j1,_,_,_,c=fr(start=0x80,brk=P); assert j1&0x80 and not j1&0x10 and c==c0
+    fr(); log.append(('freno + START','START (sin moneda)'))
+j1,_,_,_,c=fr(start=0x80,acc=P,brk=P); assert j1&0x10 and c==c0; fr(); log.append(('los dos pedales + START','VISTA (gana el acelerador)'))
+j1,_,_,_,c=fr(start=0x80,acc=0x7F00,brk=0x7F00); assert j1&0x80 and c==c0; fr(); log.append(('pedales por debajo del umbral','START'))
 for k,v in log: print(f'  {k:32s} -> {v}')
-print('Escenarios OK')
+print('Escenarios OK', '(variante con moneda)' if COINF else '(sin moneda)')

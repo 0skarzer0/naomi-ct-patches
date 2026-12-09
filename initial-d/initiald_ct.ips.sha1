@@ -1,1 +1,1 @@
-896373d0ce8b723614da2b1436e773084c0c2a0a  zonas originales: ROM 0x137ED6-0x137F7B (entradas), 0x137C44-0x137C5D y 0x137FFC-0x137FFF (rellenos nop) y 6 bytes de ajustes por defecto del lector (Initial D Export Rev A, GDS-0025A)
+1ec4ab31643997d2180fb958116d510e6032d718  zonas originales: ROM 0x137ED6-0x137F7B (entradas), 0x137C44-0x137C5D (relleno nop) y 6 bytes de ajustes por defecto del lector (Initial D Export Rev A, GDS-0025A)

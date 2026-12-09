@@ -9,7 +9,10 @@ Comportamiento:
   - START: lo que hace se decide al pulsarlo, según los pedales, y dura mientras se mantiene:
       solo START           -> START
       acelerador + START   -> VISTA (J1 ABAJO), sin START
-      freno + START        -> una MONEDA (ranura 1), sin START
+      freno + START        -> una MONEDA (ranura 1), sin START; solo con coin=True (initiald_ct_controles_moneda.ips):
+                              con la BIOS multirregión antigua del usuario, cualquier moneda cuelga el juego
+                              (la conversión a créditos la hace la BIOS), así que por defecto va sin moneda y
+                              freno + START es START; las imágenes llevan free play
     (pedal pisado = byte alto del analógico >= PEDAL; si van los dos, gana el acelerador)
 Volante, acelerador y freno siguen igual.
 
@@ -62,7 +65,7 @@ CARD_OFF = [  # (programa, dirección, bytes originales, bytes nuevos)
 PEDAL = 0x80          # umbral de pedal pisado (byte alto del analógico): la mitad del recorrido
 UP, DOWN, START_B = 0x20, 0x10, 0x80
 
-def build():
+def build(coin=False):
     a = Asm(START)
     # --- byte de sistema (igual que el original) ---
     a.movl_pc(L_CNT, 10)
@@ -84,10 +87,13 @@ def build():
     a.movi(PEDAL, 2); a.extub(2, 2); a.shll8(2)          # r2 = umbral
     a.movw_inc(3, 0); a.extuw(0, 0); a.cmphs(2, 0)
     a.bts('s_done'); a.movi(DOWN, 6)                     # acelerador -> vista
-    a.movw_ld(3, 0); a.extuw(0, 0); a.cmphs(2, 0)
-    a.bfs('s_done'); a.movi(-128, 6)                     # sin freno -> START
-    a.movl_pc(L_COIN, 3); a.movl_ld(3, 0); a.addi(1, 0); a.movl_st(0, 3)   # freno -> moneda
-    a.movi(1, 6)
+    if coin:
+        a.movw_ld(3, 0); a.extuw(0, 0); a.cmphs(2, 0)
+        a.bfs('s_done'); a.movi(-128, 6)                 # sin freno -> START
+        a.movl_pc(L_COIN, 3); a.movl_ld(3, 0); a.addi(1, 0); a.movl_st(0, 3)   # freno -> moneda
+        a.movi(1, 6)
+    else:
+        a.movi(-128, 6)                                  # sin acelerador -> START
     a.label('s_done')
     a.mov(6, 0); a.movb_r0_d(8, 7)
     a.and_i(START_B | DOWN); a.mov(0, 13)                # r13 = lo que se añade al byte0 del J1
@@ -116,15 +122,16 @@ def build():
     a.not_(2, 3); a.and_(1, 3); a.movi(48, 0); a.rts(); a.movb_st_r0idx(3, 4)  # soltado
     assert a.pc <= UPD_END, hex(a.pc)
     # --- literal de las monedas pendientes ---
-    a.org_(L_COIN); a.w(COIN & 0xFFFF); a.w(COIN >> 16)
+    if coin:
+        a.org_(L_COIN); a.w(COIN & 0xFFFF); a.w(COIN >> 16)
     return a.finish()
 
 # Relleno que el parche pisa: debe ser nop en el original
 FILLER = [(UPD, UPD_END), (L_COIN, L_COIN + 4)]
 
-def rom_records():
+def rom_records(coin=False):
     """[(offset en ROM, bytes nuevos, bytes originales esperados o None)]"""
-    recs = [(addr - BASE + ROMOFF, data, None) for addr, data in build()]
+    recs = [(addr - BASE + ROMOFF, data, None) for addr, data in build(coin)]
     for prog, addr, old, new in CARD_OFF:
         recs.append((addr - BASE + (ROMOFF if prog == 'main' else TEST_ROMOFF), new, old))
     return recs
@@ -141,5 +148,7 @@ if __name__ == '__main__':
     open(os.path.join(here, 'initiald_ct.ips'), 'wb').write(ips(recs))
     # Solo controles (sin apagar el lector): para usarlo con el lector virtual de card-reader/
     open(os.path.join(here, 'initiald_ct_controles.ips'), 'wb').write(ips(recs[:-len(CARD_OFF)]))
+    # Con freno + START = moneda (para una BIOS con la que las monedas no cuelguen el juego; la imagen sin free play)
+    open(os.path.join(here, 'initiald_ct_controles_moneda.ips'), 'wb').write(ips(rom_records(True)[:-len(CARD_OFF)]))
     for off, data, _ in recs:
         print(f'ROM 0x{off:06X}: {len(data)} bytes')

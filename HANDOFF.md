@@ -124,7 +124,15 @@
   respuestas a B0 (dispensar) y 53 (escribir). Protocolo del hilo: comando → 06; el juego sondea con 05 y el lector
   responde `02 len cmd R1 R2 R3 … 03 crc` (R2 = 30 si no hay error, R3 = 30 al terminar); 9600 8E1; la tarjeta son
   3 pistas de 69 bytes (207). La recomp de ID3 y "ID3 Reimagined" de GitHub no tienen el lector.
-- **Pendiente ahora:** el usuario juega comprando tarjeta nueva (freno + START para meter monedas); después, `vcard_pi.py debug` y comprobar
+- **2026-12-09, la moneda cuelga el juego:** con la imagen sin free play, freno + START colgó el juego dos veces (con
+  y sin el vigilante). El crédito llegó a contarse (se conservó al recargar) y el cuelgue es justo después, sin el
+  sonido de moneda. La librería del juego solo detecta la moneda y llama a la BIOS (tabla `0x0C90208C`) para pasarla
+  a créditos; el parche entra antes de ese punto, igual que una moneda real, así que lo más probable es la BIOS
+  multirregión antigua (sin confirmar: falta probar con una moneda real). **Decisión del usuario: volver a free
+  play.** La moneda queda como variante (`build(coin=True)`, `initiald_ct_controles_moneda.ips`); por defecto,
+  freno + START = START. Imagen nueva en la .251 (original + `initiald_ct_controles.ips` + lector virtual, cabecera
+  con free play y attract mudo), cargada después de Jambo, con vigilante.
+- **Pendiente ahora:** el usuario juega comprando tarjeta nueva ("sí" = acelerador + START); después, `vcard_pi.py debug` y comprobar
   `/boot/roms/initiald_exp_reva_vcard.card`; luego recargar el juego y ver que la lee. Después: integrar
   `vcard_pi.py send` en `wipiloader.py` (como dc2naomi) para que funcione cargando desde la web/menú.
 
