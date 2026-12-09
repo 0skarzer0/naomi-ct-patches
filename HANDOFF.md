@@ -132,7 +132,12 @@
   play.** La moneda queda como variante (`build(coin=True)`, `initiald_ct_controles_moneda.ips`); por defecto,
   freno + START = START. Imagen nueva en la .251 (original + `initiald_ct_controles.ips` + lector virtual, cabecera
   con free play y attract mudo), cargada después de Jambo, con vigilante.
-- **Pendiente ahora:** el usuario juega comprando tarjeta nueva ("sí" = acelerador + START); después, `vcard_pi.py debug` y comprobar
+- **2026-12-09, ✅ tarjeta creada y guardada en placa:** con free play y "sí" = acelerador + START, el juego compró
+  la tarjeta: B0 (dispensar) ×1, 53 (escribir) ×1, 80 (expulsar) ×1, 69 paquetes, 0 NAK. El vigilante guardó
+  `/boot/roms/initiald_exp_reva_vcard.card` (207 bytes, seq 2; datos cifrados con la marca `SEGABFF71` en 0x88). El
+  free play no impedía comprarla: el problema era el "sí" (antes un pulso de vista de 1 frame).
+- **Pendiente ahora:** recargar el juego (`vcard_pi.py send` mete la tarjeta guardada) y comprobar que la lee y
+  continúa la partida; luego, integrar `vcard_pi.py send` en `wipiloader.py`. Lo de antes, por si hace falta: después, `vcard_pi.py debug` y comprobar
   `/boot/roms/initiald_exp_reva_vcard.card`; luego recargar el juego y ver que la lee. Después: integrar
   `vcard_pi.py send` en `wipiloader.py` (como dc2naomi) para que funcione cargando desde la web/menú.
 
