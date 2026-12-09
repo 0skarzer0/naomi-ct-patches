@@ -1,6 +1,7 @@
 """Prueba del parche de Initial D en el intérprete SH-4.
-Uso: python3 test_patch.py ROM.bin[.gz] ../tools build_patch.py [moneda]
-(con 'moneda' prueba la variante freno + START = moneda; sin él, la de por defecto: freno + START = START)
+Uso: python3 test_patch.py ROM.bin[.gz] ../tools build_patch.py [moneda] [id2|id3]
+(con 'moneda' prueba la variante freno + START = moneda; sin él, la de por defecto: freno + START = START;
+ id2 / id3: Initial D Ver. 2 / Ver. 3, con su volcado original; por defecto, Initial D 1)
 
 1) Equivalencia: los bucles originales alimentados con lo que mandaría un arnés con la lógica acordada
    (modelo en Python) dan las mismas estructuras que los bucles parcheados alimentados con lo que manda
@@ -10,13 +11,15 @@ Uso: python3 test_patch.py ROM.bin[.gz] ../tools build_patch.py [moneda]
 import sys, random, importlib.util, gzip
 sys.path.insert(0, sys.argv[2]); from sh4mini import CPU
 spec=importlib.util.spec_from_file_location('bp', sys.argv[3]); bp=importlib.util.module_from_spec(spec); spec.loader.exec_module(bp)
-COINF=len(sys.argv)>4 and sys.argv[4]=='moneda'
+COINF='moneda' in sys.argv[4:]
+GKEY=([a for a in sys.argv[4:] if a in bp.GAMES]+['id1'])[0]; bp.use(GKEY); G=bp.GAME
 data=open(sys.argv[1],'rb').read()
 rom=gzip.decompress(data) if data[:2]==b'\x1f\x8b' else data
 B=bp.BASE; RO=bp.ROMOFF
-ANA=0x0C8D872E; COIN=bp.COIN; CNT=0x0C8D85FC; SYSB=0x0C8D860C; RAW=0x0C8D860D; SYS=0x0C7DDFF0; PST=0x0C7DE030
+RAW=G['raw']; ANA=RAW+0x121; COIN=bp.COIN or 0x0CFFF000; CNT=G['cnt']; SYSB=G['sysb']; SYS=G['sys']; PST=G['pl']
+FILL=G['fill']
 def mem(patched):
-    m={a:rom[a-B+RO] for a in range(0x0C157700,0x0C157C00)}
+    m={a:rom[a-B+RO] for a in range(FILL-0x2C0,FILL+0x240)}
     if patched:
         for addr,d in bp.build(COINF):
             for i,b in enumerate(d): m[addr+i]=b
@@ -99,4 +102,4 @@ else:
 j1,_,_,_,c=fr(start=0x80,acc=P,brk=P); assert j1&0x10 and c==c0; fr(); log.append(('los dos pedales + START','VISTA (gana el acelerador)'))
 j1,_,_,_,c=fr(start=0x80,acc=0x7F00,brk=0x7F00); assert j1&0x80 and c==c0; fr(); log.append(('pedales por debajo del umbral','START'))
 for k,v in log: print(f'  {k:32s} -> {v}')
-print('Escenarios OK', '(variante con moneda)' if COINF else '(sin moneda)')
+print('Escenarios OK', '(variante con moneda)' if COINF else '(sin moneda)', G['name'])

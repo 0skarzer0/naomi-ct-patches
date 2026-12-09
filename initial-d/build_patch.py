@@ -27,7 +27,11 @@ Moneda: la librería JVS del juego guarda en 0x0C9022F0 (+4·ranura) las monedas
 convierte una en crédito con los ajustes de monedas de la BIOS (0x0C18DAC0). El parche suma 1 a la ranura 1.
 El literal 0x0C9022F0 va en el relleno de 0x0C157AFC (tras el pool de la función).
 
-Uso: python3 build_patch.py  -> initiald_ct.ips (controles + lector apagado) e initiald_ct_controles.ips (solo controles)
+Ver. 2 y Ver. 3: la misma función, byte a byte, en otra dirección (initial-d/find_sigs.py); cambian solo las
+direcciones (tabla GAMES). En ellas no se ha buscado el ajuste del lector ni la moneda: solo hay parche de controles.
+
+Uso: python3 build_patch.py  -> initiald_ct.ips (controles + lector apagado), initiald_ct_controles.ips (solo
+     controles) e initiald_ct_controles_moneda.ips; initiald2_ct_controles.ips e initiald3_ct_controles.ips
 """
 import os, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
@@ -35,6 +39,32 @@ from sh4asm import Asm
 
 BASE   = 0x0C020000   # dirección de carga
 ROMOFF = 0x500        # offset de la ROM que se carga en BASE (cabecera: 0x500 -> 0x0C020000)
+
+# Por juego: la función que rellena las entradas (FILL) y los datos que usa; el resto se deduce de FILL.
+GAMES = {
+    'id1': dict(name='Initial D Arcade Stage (Export) Rev A, GDS-0025A', prefix='initiald',
+                fill=0x0C1579C0, cnt=0x0C8D85FC, sys=0x0C7DDFF0, pl=0x0C7DE030, sysb=0x0C8D860C, raw=0x0C8D860D,
+                coin=0x0C9022F0, card_off=True),
+    'id2': dict(name='Initial D Arcade Stage Ver. 2 (Export), GDS-0027', prefix='initiald2',
+                fill=0x0C1B32C0, cnt=0x0CA06774, sys=0x0C9097E0, pl=0x0C909820, sysb=0x0CA06784, raw=0x0CA06785,
+                coin=None, card_off=False),
+    'id3': dict(name='Initial D Arcade Stage Ver. 3 (Export), GDS-0033', prefix='initiald3',
+                fill=0x0C1CEE80, cnt=0x0CAE83D0, sys=0x0C92ECA0, pl=0x0C92ECE0, sysb=0x0CAE83E0, raw=0x0CAE83E1,
+                coin=None, card_off=False),
+}
+
+def use(key):
+    """Pone las direcciones del juego en las variables del módulo (las de abajo son las de Initial D 1)."""
+    global GAME, START, END, L_CNT, L_R11, L_SYS, L_SYSB, L_P, L_RAW, L_COIN, COIN, UPD, UPD_END, FILLER
+    GAME = GAMES[key]; f = GAME['fill']
+    START, END = f + 0x16, f + 0xBC
+    L_CNT, L_R11, L_SYS, L_SYSB, L_P, L_RAW = (f + 0x118 + 4 * i for i in range(6))
+    L_COIN = f + 0x13C
+    COIN = GAME['coin']
+    UPD = f - 0x27C; UPD_END = UPD + 0x1C
+    FILLER = [(UPD, UPD_END), (L_COIN, L_COIN + 4)]
+
+GAME = GAMES['id1']
 START, END = 0x0C1579D6, 0x0C157A7C
 # literales del pool original de la función (no se tocan)
 L_CNT  = 0x0C157AD8   # 0x0C8D85FC: [0] jugadores, [4] bytes por jugador, [8] analógicos
@@ -131,8 +161,9 @@ FILLER = [(UPD, UPD_END), (L_COIN, L_COIN + 4)]
 
 def rom_records(coin=False):
     """[(offset en ROM, bytes nuevos, bytes originales esperados o None)]"""
+    assert not coin or COIN, 'este juego no tiene moneda'
     recs = [(addr - BASE + ROMOFF, data, None) for addr, data in build(coin)]
-    for prog, addr, old, new in CARD_OFF:
+    for prog, addr, old, new in (CARD_OFF if GAME['card_off'] else []):
         recs.append((addr - BASE + (ROMOFF if prog == 'main' else TEST_ROMOFF), new, old))
     return recs
 
@@ -143,6 +174,7 @@ def ips(records):
     return bytes(out + b'EOF')
 
 if __name__ == '__main__':
+    use('id1')
     recs = rom_records()
     here = os.path.dirname(os.path.abspath(__file__))
     open(os.path.join(here, 'initiald_ct.ips'), 'wb').write(ips(recs))
@@ -152,3 +184,8 @@ if __name__ == '__main__':
     open(os.path.join(here, 'initiald_ct_controles_moneda.ips'), 'wb').write(ips(rom_records(True)[:-len(CARD_OFF)]))
     for off, data, _ in recs:
         print(f'ROM 0x{off:06X}: {len(data)} bytes')
+    for key in ('id2', 'id3'):
+        use(key)
+        out = GAME['prefix'] + '_ct_controles.ips'
+        open(os.path.join(here, out), 'wb').write(ips(rom_records()))
+        print(out, ', '.join(f'ROM 0x{off:06X} ({len(data)})' for off, data, _ in rom_records()))

@@ -24,6 +24,21 @@ GAMES = {
         'hook': 0x0C13A9E0,           # tarea periódica del puerto serie: bombea recepción y envío
         'hook_orig': bytes.fromhex('862f1590e62f4368224f8c01'),
     },
+    # Ver. 2 y Ver. 3: el mismo driver serie, byte a byte (solo cambian las direcciones de sus pools)
+    'initial-d-2-export': {
+        'name': 'Initial D Arcade Stage Ver. 2 (Export), GDS-0027',
+        'size': 230817792,
+        'romoff': 0x500,
+        'hook': 0x0C165DE0,
+        'hook_orig': bytes.fromhex('862f1590e62f4368224f8c01'),
+    },
+    'initial-d-3-export': {
+        'name': 'Initial D Arcade Stage Ver. 3 (Export), GDS-0033',
+        'size': 235878400,
+        'romoff': 0x500,
+        'hook': 0x0C149F40,
+        'hook_orig': bytes.fromhex('862f1590e62f4368224f8c01'),
+    },
 }
 
 
