@@ -32,8 +32,9 @@ juego ── putc/getc ──> buffers del driver serie de Sega ──X── SC
 ```
 
 1. **Bloque en RAM libre.** `make_image.py` añade `vcard.bin` al final de la imagen y una entrada en la
-   tabla de carga de la cabecera NAOMI (`0x360`), así que la BIOS lo copia a `0x0DF00000`. Según el crt0
-   del juego, la memoria que usa termina en `0x0D000000` (falta confirmarlo en placa).
+   tabla de carga de la cabecera NAOMI (`0x360`), así que la BIOS lo copia a `0x0DF00000` (Ver. 1 y 2,
+   confirmado en placa). La Ver. 3 pone a cero la RAM hasta `0x0DFEF000` al arrancar: en ella el bloque va a
+   `0x0DFF0000` (`vc_base` en `GAMES`; `make_image.py` reubica `vcard.bin` sin recompilar).
 2. **Gancho.** El juego usa la librería de Sega del puerto serie, con buffers circulares de 1 KB. La
    tarea periódica `0x0C13A9E0(port)` es la que mueve bytes entre esos buffers y el SCIF. Se
    sustituyen sus primeras instrucciones por un salto a `vcard_poll(port)`, que vacía el buffer de envío
@@ -129,12 +130,9 @@ Para conservarla, hay que enviar con `vcard_pi.py send`.
 | Prueba | Qué hace |
 |---|---|
 | `build.sh` → `test_host` | El código C compilado para el PC, con un juego simulado: inicializar, dispensar, escribir, expulsar, meter, leer. Comprueba ACK, BCC y estados |
-| `test_sh4.py IMAGEN.bin.gz` | Carga la imagen como la BIOS en `tools/sh4mini.py` y llama al gancho del juego (`0x0C13A9E0`) con el mismo escenario: ejecuta el binario SH-4 real que va a la placa |
+| `test_sh4.py IMAGEN.bin.gz [GANCHO]` | Carga la imagen como la BIOS en `tools/sh4mini.py` y llama al gancho del juego (por defecto `0x0C13A9E0`; Ver. 2 `0C165DE0`, Ver. 3 `0C149F40`) con el mismo escenario: ejecuta el binario SH-4 real que va a la placa |
 
-Pendiente en placa:
-- confirmar que `0x0DF00000` está libre;
-- que el juego compra, graba y lee la tarjeta;
-- que `vcard_pi.py debug` responde.
+Probado en placa (2026-12-09) con las tres versiones: compra, graba, lee y actualiza la tarjeta.
 
 Si algo falla, el registro de `debug` dice qué comando se quedó sin la respuesta esperada.
 
@@ -151,12 +149,15 @@ Si algo falla, el registro de `debug` dice qué comando se quedó sin la respues
 
 ## Añadir otro juego
 
-Initial D Ver. 2 y Ver. 3 y otros juegos de Sega con lector usan la misma librería serie (buscar la
+Initial D Ver. 2 y Ver. 3 ya están (mismo driver serie byte a byte; `initial-d/find_sigs.py` lo localiza).
+Otros juegos de Sega con lector usan la misma librería serie (buscar la
 tarea periódica que comprueba los bytes de cerrojo `port+0x82C` / `port+0x82D` y llama a las bombas de
 recepción y envío). Si el formato de los buffers coincide, basta con añadir una entrada en `GAMES` de
 `make_image.py`. Si no, hay que adaptar `vcard_poll`. Comprobar también:
 - la tabla de comandos del juego (Initial D Ver. 1: `0x0C1EAB38`);
-- que haya RAM libre para el bloque.
+- que haya RAM libre para el bloque. Lo más rápido es probarlo en placa: una imagen sin gancho con marcas en
+  varias zonas candidatas y mirar por peek cuáles siguen intactas con el juego en marcha (así se eligió
+  `0x0DFF0000` para la Ver. 3: el juego borra hasta `0x0DFEF000`).
 
 ## Créditos
 

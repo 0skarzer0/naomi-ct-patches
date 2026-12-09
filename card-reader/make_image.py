@@ -38,6 +38,9 @@ GAMES = {
         'romoff': 0x500,
         'hook': 0x0C149F40,
         'hook_orig': bytes.fromhex('862f1590e62f4368224f8c01'),
+        # la Ver. 3 pone a cero la RAM hasta 0x0DFEF000 al arrancar (con 0x0DF00000 se colgaba): marcas en placa,
+        # 2026-12-09: solo 0x0DFF0000 sigue intacta
+        'vc_base': 0x0DFF0000,
     },
 }
 
@@ -45,6 +48,17 @@ GAMES = {
 def read_rom(path):
     data = open(path, 'rb').read()
     return bytearray(gzip.decompress(data) if data[:2] == b'\x1f\x8b' else data)
+
+
+def relocate(blob, new_base):
+    """Mueve vcard.bin a otra dirección: suma la diferencia a cada palabra alineada que apunta dentro del bloque
+    (cabecera y pools de literales; comprobado con vcard.sym: no hay otras). Así no hace falta recompilar."""
+    old = struct.unpack_from('<I', blob, 20)[0]
+    for o in range(0, len(blob) - 3, 4):
+        v = struct.unpack_from('<I', blob, o)[0]
+        if old <= v < old + len(blob):
+            struct.pack_into('<I', blob, o, v - old + new_base)
+    return blob
 
 
 def find_game(rom):
@@ -71,6 +85,8 @@ def main():
     if not g:
         sys.exit('ROM no reconocida (o ya parcheada). Juegos soportados: ' + ', '.join(GAMES))
     blob = bytearray(open(os.path.join(HERE, 'vcard.bin'), 'rb').read())
+    if g.get('vc_base'):
+        relocate(blob, g['vc_base'])
     magic, ver, poll, card_addr, debug_addr, base = struct.unpack_from('<6I', blob, 0)
     assert magic == 0x44524356, 'vcard.bin no válido: compila con build.sh'
     if card:

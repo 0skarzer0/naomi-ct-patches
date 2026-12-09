@@ -140,19 +140,26 @@
   imagen; copia de la primera en `/boot/roms_backup/initiald_exp_reva_vcard_1.card`). El juego la leyó (33 ×3, metida
   1 vez, sin B0), la reescribió (53) y la expulsó (80), 0 NAK; el vigilante guardó la nueva (195 de 207 bytes
   distintos). El usuario confirmó que en pantalla salieron los datos de la partida anterior.
-- **2026-12-09, carga desde la web del WiPi (sin probar en la Pi):** `wipi-extras/initiald-cards/` trae una copia de
-  `vcard_pi.py` y `patch_wipiloader.py` (`sudo ./install.sh vcard`): las imágenes `*_vcard*` se envían con
-  `vcard_pi.py send` y antes de cualquier juego se para el vigilante anterior. Probado solo en el PC con un
-  `wipiloader.py` simulado (las dos Pi estaban apagadas). **Falta:** instalarlo en la .251 y cargar Initial D desde la
-  web. El menú en pantalla (`netdimm_menu`) envía el juego él mismo sin pasar por `wipiloader.py`: hay que leer su
-  código en la Pi (el de WiPi no es igual al de DragonMinded) y engancharlo aparte.
-- **Initial D Ver. 2 y Ver. 3:** sus volcados solo están en las Pi (`n2-initial_d_2_export-[GDS-0027].bin.gz`,
-  `n2-initial_d_3_export-[GDS-0033].bin.gz`), no en el PC. `initial-d/find_sigs.py ID1_ORIGINAL OTRO` busca en otra
-  ROM los sitios que tocan `build_patch.py` y `make_image.py`, ignorando los desplazamientos relativos al PC, y
-  traduce las direcciones de datos de su pool de literales (probado con ID1 contra sí mismo). ID1_ORIGINAL = el
-  volcado sin tocar de la Pi (en el PC, `id_orig.bin.gz` del scratchpad; `idorig.bin` ya lleva el gancho del lector).
-  Siguiente: bajar los dos volcados, pasar `find_sigs.py`, sacar las tablas de direcciones de cada juego para
-  `build_patch.py` y `GAMES` de `make_image.py`, y probar en el intérprete antes de la placa.
+- **2026-12-09, ✅ carga desde la web del WiPi:** `wipi-extras/initiald-cards/` (`sudo ./install.sh vcard`, instalado
+  en la .251): `wipiloader.py` envía las imágenes `*_vcard*` con `vcard_pi.py send` y para el vigilante anterior;
+  `netdimm_menu.py` (menú en pantalla) mete la tarjeta en la imagen descomprimida y arranca el vigilante
+  (`menu_prepare` / `start_watch`; el menú en pantalla no se ha probado en placa). Probado por el usuario: Initial D 1
+  desde la web, tarjeta leída, partida, guardada, otro juego, recargado y datos actualizados.
+- **2026-12-09, ✅ Initial D Ver. 2 y Ver. 3 en placa** (controles CT + lector virtual + free play): las dos crean,
+  guardan, leen y actualizan su tarjeta. La función de mandos y el driver serie son los de la Ver. 1 byte a byte
+  (`initial-d/find_sigs.py`); cambian las direcciones (`GAMES` de `build_patch.py` y de `card-reader/make_image.py`).
+  Imágenes en la .251: `initiald2_exp_vcard.bin.gz` (md5 `01405015…`) e `initiald3_exp_vcard.bin.gz` (md5
+  `8e87411d…`), con sus filas en `romsinfo.csv` ("Initial D 2/3 (CT,Vcard)", `openjvs` = `crazy-taxi`).
+  **Ojo, CSV:** al arrancar, WiPi copia `/boot/config/romsinfo.csv` encima de `/var/www/html/csv/romsinfo.csv`; hay
+  que cambiar los dos.
+- **Ver. 3 y la RAM:** con el bloque en `0x0DF00000` se colgaba al arrancar. La Ver. 3 pone a cero la RAM alta hasta
+  `0x0DFEF000`. Prueba con marcas en 6 zonas (imagen sin gancho, peek por la NetDIMM): solo `0x0DFF0000` quedó
+  intacta. En la Ver. 3 el bloque va ahí (`vc_base`; `make_image.py` reubica `vcard.bin` sumando el desplazamiento
+  a sus palabras absolutas: todas están en la cabecera y los pools, comprobado con `vcard.sym`). No hay
+  `sh-elf-gcc` en el PC (ni el paquete en el Ubuntu de WSL).
+- **2026-12-10, limpieza** (a petición del usuario: "estos son los definitivos"): borrados los temporales del PC
+  (scratchpad) y de la .251 (`/boot/roms_backup/`, scripts y registros de `/root`, copias del CSV). Se conservan
+  las copias `*.orig_vcard` que usa `install.sh undo-vcard`.
 
 ### Aviso: 18 Wheeler y la BIOS multirregión
 
